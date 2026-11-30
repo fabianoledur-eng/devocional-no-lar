@@ -1,0 +1,13 @@
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
+scripts/.groq-key
+.env.local
+# Bíblias convertidas do MySword (uso pessoal, não vão para o GitHub)
+biblias/
+livros/
+
+# arquivos soltos na raiz (não usados pelo app)
+/dados.js
+/image*.webp

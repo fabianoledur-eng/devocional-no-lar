@@ -1,0 +1,24 @@
+{
+  "name": "devocional-no-lar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App de navegador para conduzir o culto em família: o notebook controla e a TV mostra os slides.",
+  "scripts": {
+    "start": "node scripts/servidor.mjs",
+    "test": "node --test \"test/**/*.test.js\"",
+    "smoke": "node scripts/smoke.mjs",
+    "check": "npm run lint && npm test && npm run smoke",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"**/*.{js,css,html,json,md}\"",
+    "format:check": "prettier --check \"**/*.{js,css,html,json,md}\"",
+    "serve": "npx --yes serve -l 5501 .",
+    "ia": "node scripts/ia.mjs",
+    "app": "node scripts/servidor.mjs"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "prettier": "^3.0.0"
+  }
+}

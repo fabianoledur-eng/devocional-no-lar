@@ -1,0 +1,21 @@
+{
+  "name": "Devocional no Lar",
+  "short_name": "Devocional",
+  "description": "App de navegador para conduzir o culto em família: o notebook controla e a TV mostra os slides.",
+  "lang": "pt-BR",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#16070b",
+  "theme_color": "#16070b",
+  "categories": ["books", "education", "lifestyle"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

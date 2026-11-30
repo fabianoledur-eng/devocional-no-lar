@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Devocional no Lar</title>
+    <meta name="description" content="App de navegador para conduzir o culto em família: o notebook controla e a TV mostra os slides." />
+    <meta name="theme-color" content="#16070b" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style id="stagecss"></style>
+    <link rel="stylesheet" href="css/estilo.css" />
+    <style>
+      /* Modo simples: só a tela "Preparar". Modo avançado: app completo. */
+      body.modo-simples #home,
+      body.modo-simples #app,
+      body.modo-simples .seg {
+        display: none;
+      }
+      /* a chave Adultos / Crianças aparece sempre */
+      body.modo-simples #modoSeg {
+        display: flex;
+      }
+      body:not(.modo-simples) #preparar {
+        display: none;
+      }
+      #preparar .card-ia {
+        background: var(--card, rgba(255, 255, 255, 0.06));
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 18px;
+        padding: 22px;
+      }
+      #preparar .ia-ajustes {
+        margin-top: 12px;
+      }
+      #preparar .ia-ajustes summary {
+        cursor: pointer;
+        font-weight: 700;
+        opacity: 0.85;
+        margin-bottom: 6px;
+      }
+      #preparar .ia-ferramentas {
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      #preparar .ia-ferramentas .tit {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        opacity: 0.6;
+        margin-bottom: 10px;
+      }
+      #preparar .ia-grade {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      #preparar .ia-grade .btn {
+        justify-content: flex-start;
+        white-space: normal;
+        text-align: left;
+        padding: 12px 14px;
+        min-height: 48px;
+        line-height: 1.25;
+        gap: 10px;
+      }
+      #preparar .ia-grade .btn .em {
+        font-size: 18px;
+        flex: none;
+      }
+      #preparar .card-ia .note {
+        font-size: 14px;
+        line-height: 1.55;
+        padding: 12px 14px;
+      }
+      #preparar #iaGerar {
+        width: 100%;
+        min-height: 50px;
+        font-size: 16px;
+        font-weight: 700;
+        margin-top: 6px;
+      }
+      #preparar .ia-gerar {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #preparar #iaInfo:empty {
+        display: none;
+      }
+      #preparar .ia-apresentar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      @media (max-width: 560px) {
+        #preparar .ia-grade,
+        #preparar .ia-apresentar {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body class="v-home modo-simples">
+    <div class="bgfx"></div>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-book" viewBox="0 0 24 24">
+        <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" />
+        <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z" />
+      </symbol>
+      <symbol id="i-music" viewBox="0 0 24 24">
+        <path d="M9 18V5l12-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="18" cy="16" r="3" />
+      </symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24">
+        <path d="m12 2 10 5-10 5L2 7z" />
+        <path d="m2 17 10 5 10-5" />
+        <path d="m2 12 10 5 10-5" />
+      </symbol>
+      <symbol id="i-pres" viewBox="0 0 24 24">
+        <path d="M2 3h20" />
+        <path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3" />
+        <path d="m7 21 5-5 5 5" />
+      </symbol>
+      <symbol id="i-hl" viewBox="0 0 24 24">
+        <path d="m9 11-6 6v3h9l3-3" />
+        <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" />
+      </symbol>
+      <symbol id="i-tv" viewBox="0 0 24 24">
+        <rect x="2" y="7" width="20" height="15" rx="2" />
+        <path d="m17 2-5 5-5-5" />
+      </symbol>
+      <symbol id="i-monitor" viewBox="0 0 24 24">
+        <rect x="2" y="3" width="20" height="14" rx="2" />
+        <path d="M8 21h8M12 17v4" />
+      </symbol>
+      <symbol id="i-quote" viewBox="0 0 24 24">
+        <path d="M3 21c3 0 7-1 7-8V5H3v8h4" />
+        <path d="M14 21c3 0 7-1 7-8V5h-7v8h4" />
+      </symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+      <symbol id="i-eyeoff" viewBox="0 0 24 24">
+        <path d="M2 2l20 20" />
+        <path d="M6.7 6.7C4 8.3 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5" />
+        <path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.2 3.2" />
+      </symbol>
+      <symbol id="i-dim" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7" />
+      </symbol>
+      <symbol id="i-eraser" viewBox="0 0 24 24">
+        <path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21" />
+        <path d="M22 21H7" />
+        <path d="m5 11 9 9" />
+      </symbol>
+      <symbol id="i-pointer" viewBox="0 0 24 24"><path d="m4 4 7 17 2.5-7.5L21 11z" /></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" /></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24">
+        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+        <path d="M19 3v4M17 5h4" />
+      </symbol>
+      <symbol id="i-save" viewBox="0 0 24 24">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+        <path d="M17 21v-8H7v8M7 3v5h8" />
+      </symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24">
+        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m21 21-4.3-4.3" />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="i-keys" viewBox="0 0 24 24">
+        <rect x="2" y="6" width="20" height="12" rx="2" />
+        <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
+      </symbol>
+      <symbol id="i-drive" viewBox="0 0 24 24">
+        <path d="M22 12H2" />
+        <path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.8 1.1z" />
+        <path d="M6 16h.01M10 16h.01" />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7" /></symbol>
+      <symbol id="i-dash" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="9" rx="1" />
+        <rect x="14" y="3" width="7" height="5" rx="1" />
+        <rect x="14" y="12" width="7" height="9" rx="1" />
+        <rect x="3" y="16" width="7" height="5" rx="1" />
+      </symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+        <path d="M21 3v5h-5" />
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 15V3M7 8l5-5 5 5" />
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      </symbol>
+      <symbol id="i-file" viewBox="0 0 24 24">
+        <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+        <path d="M14 3v6h6M12 12v6M9 15h6" />
+      </symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></symbol>
+      <!-- modo Adultos: pessoa -->
+      <symbol id="i-adulto" viewBox="0 0 24 24">
+        <circle cx="12" cy="6" r="3.2" />
+        <path d="M5.5 20.5v-1.2A5.3 5.3 0 0 1 10.8 14h2.4a5.3 5.3 0 0 1 5.3 5.3v1.2" />
+        <path d="M8.5 17.5l3.5 1.2 3.5-1.2" />
+      </symbol>
+      <!-- modo Crianças: criança com balão -->
+      <symbol id="i-crianca" viewBox="0 0 24 24">
+        <circle cx="9" cy="10" r="2.8" />
+        <path d="M4.2 21v-.8A4.2 4.2 0 0 1 8.4 16h1.2a4.2 4.2 0 0 1 4.2 4.2v.8" />
+        <path d="M18 2.8a3 3 0 0 1 3 3c0 2.1-3 4.2-3 4.2s-3-2.1-3-4.2a3 3 0 0 1 3-3z" />
+        <path d="M18 10q-1 2.5 0 5" />
+      </symbol>
+    </svg>
+
+    <nav class="top">
+      <div class="brand" id="goHome">
+        <span class="logo"
+          ><svg viewBox="0 0 24 24"><path d="M12 4v16M6 9h12" /></svg></span
+        ><span class="bn">Devocional no Lar</span><small id="hTema"></small>
+      </div>
+      <div class="seg">
+        <button data-v="home" class="on">
+          <svg class="ic"><use href="#i-home" /></svg><span class="t">Início</span>
+        </button>
+        <button data-v="app">
+          <svg class="ic"><use href="#i-dash" /></svg><span class="t">Painel</span>
+        </button>
+      </div>
+      <div class="sp"></div>
+      <div class="seg" id="modoSeg" title="Modo do culto: muda o fundo, os bichinhos e o jeito como a IA escreve">
+        <button type="button" data-modo="adultos" title="Modo Adultos">
+          <svg class="ic"><use href="#i-adulto" /></svg><span class="t">Adultos</span>
+        </button>
+        <button type="button" data-modo="criancas" title="Modo Crianças">
+          <svg class="ic"><use href="#i-crianca" /></svg><span class="t">Crianças</span>
+        </button>
+      </div>
+      <select id="theme" title="Fundo da TV">
+        <!-- opções vêm de TEMAS em js/config.js -->
+      </select>
+      <span id="timer" title="Tempo de culto — clique para zerar"
+        ><svg class="ic"><use href="#i-clock" /></svg><b>00:00</b></span
+      >
+      <button class="btn" id="bSingle" title="Apresentar nesta mesma tela (F)">
+        <svg class="ic"><use href="#i-monitor" /></svg><span>Tela única</span>
+      </button>
+      <button class="btn pri" id="bTV">
+        <svg class="ic"><use href="#i-tv" /></svg>Abrir tela da TV
+      </button>
+    </nav>
+
+    <!-- ================= INÍCIO ================= -->
+    <div id="home">
+      <div class="wrap">
+        <header class="hero">
+          <span class="pill rv"><b>Novo</b> Culto em família, do notebook para a TV</span>
+          <h1 class="rv" style="--d: 0.08s">O culto da sua casa, na tela da sala.</h1>
+          <p class="lead rv" style="--d: 0.16s">
+            Bíblia em várias versões, cânticos com cifra e uma liturgia completa, de oração à exposição do texto, controlados do notebook
+            enquanto a família acompanha na TV.
+          </p>
+          <div class="ctas rv" style="--d: 0.24s">
+            <button class="btn solid lgx" data-v="app">
+              Abrir o painel <svg class="ic"><use href="#i-arrow" /></svg>
+            </button>
+            <button class="btn pri lgx" data-tv>
+              <svg class="ic"><use href="#i-tv" /></svg>Conectar à TV
+            </button>
+          </div>
+          <div class="showcase rv" style="--d: 0.34s">
+            <div class="win">
+              <div class="winbar">
+                <i></i><i></i><i></i><span><em class="live-dot"></em>Prévia ao vivo do slide atual</span>
+              </div>
+              <div class="frame" id="heroPv"></div>
+            </div>
+          </div>
+        </header>
+
+        <section class="zone" id="recursos">
+          <p class="kicker rv">Recursos</p>
+          <h2 class="big rv">Tudo o que o devocional precisa, em um só lugar.</h2>
+          <p class="lede rv">
+            Prepare o roteiro durante a semana e conduza o culto com um clique. O notebook mostra os controles; a TV mostra só o que
+            importa.
+          </p>
+          <div class="bento">
+            <article class="gc c7 r2 rv">
+              <span class="icb"
+                ><svg class="ic lg"><use href="#i-tv" /></svg
+              ></span>
+              <h3>O notebook controla, a TV apresenta</h3>
+              <p>
+                Duas telas sincronizadas: você vê a prévia, o próximo slide e as cifras; a família vê apenas a letra, o versículo e a
+                mensagem, em tela cheia.
+              </p>
+              <div class="viz duo">
+                <div class="lap">
+                  <div></div>
+                  <div></div>
+                </div>
+                <div class="beam"></div>
+                <div class="tvm"><span>Salmo 23</span></div>
+              </div>
+            </article>
+            <article class="gc c5 rv" style="--d: 0.06s">
+              <span class="icb"
+                ><svg class="ic lg"><use href="#i-book" /></svg
+              ></span>
+              <h3>Bíblia em várias versões</h3>
+              <p>Busque por referência e projete na hora, ou adicione ao roteiro.</p>
+              <div class="viz">
+                <div class="search">
+                  <svg class="ic"><use href="#i-search" /></svg><b>Jo 10:11</b>
+                </div>
+                <div class="vers">
+                  <span class="chip a">Bíblia Livre</span><span class="chip">Almeida 1911</span><span class="chip">King James</span
+                  ><span class="chip">+ importar versão</span>
+                </div>
+              </div>
+            </article>
+            <article class="gc c5 rv" style="--d: 0.12s">
+              <span class="icb"
+                ><svg class="ic lg"><use href="#i-music" /></svg
+              ></span>
+              <h3>Cânticos com cifra</h3>
+              <p>Cifras no notebook, só a letra na TV. Mude o tom com um clique.</p>
+              <div class="viz cifra">
+                <span class="sg"><i>G</i>Tu és o pas</span><span class="sg"><i>D</i>tor da minha </span
+                ><span class="sg"><i>Em</i>casa</span>
+              </div>
+            </article>
+            <article class="gc c4 rv">
+              <span class="icb"
+                ><svg class="ic lg"><use href="#i-layers" /></svg
+              ></span>
+              <h3>Liturgia como no culto</h3>
+              <p>Cada momento vira uma capa e seus slides.</p>
+              <div class="viz">
+                <ul class="steps">
+                  <li><b>1</b>Oração de abertura</li>
+                  <li class="on"><b>2</b>Louvor</li>
+                  <li><b>3</b>Leitura do texto principal</li>
+                  <li><b>4</b>Exposição do texto</li>
+                </ul>
+              </div>
+            </article>
+            <article class="gc c4 rv" style="--d: 0.06s">
+              <span class="icb"
+                ><svg class="ic lg"><use href="#i-hl" /></svg
+              ></span>
+              <h3>Destaque ao vivo</h3>
+              <p>Clique numa linha ou selecione palavras: a TV destaca na hora.</p>
+              <div class="viz hlx">“O Senhor é o meu pastor; <mark>nada me faltará</mark>.”</div>
+            </article>
+            <article class="gc c4 rv" style="--d: 0.12s">
+              <span class="icb"
+                ><svg class="ic lg"><use href="#i-quote" /></svg
+              ></span>
+              <h3>Ligado às falas de Jesus</h3>
+              <p>Slides de exposição conectam o texto às palavras de Cristo.</p>
+              <div class="viz qt">Eu sou o bom pastor.<small>João 10:11 · Palavras de Jesus</small></div>
+            </article>
+            <article class="gc c8 rv">
+              <span class="icb"
+                ><svg class="ic lg"><use href="#i-keys" /></svg
+              ></span>
+              <h3>Conduza sem tirar os olhos da família</h3>
+              <p>Atalhos de teclado e passador de slides funcionam nas duas telas.</p>
+              <div class="viz keys">
+                <kbd>→</kbd> próximo <kbd>←</kbd> anterior <kbd>B</kbd> tela preta <kbd>D</kbd> esmaecer <kbd>P</kbd> apontador
+                <kbd>C</kbd> cifras na TV <kbd>Esc</kbd> fechar versículo
+              </div>
+            </article>
+            <article class="gc c4 rv" style="--d: 0.06s">
+              <span class="icb"
+                ><svg class="ic lg"><use href="#i-drive" /></svg
+              ></span>
+              <h3>Seu, no seu notebook</h3>
+              <p>Um arquivo só, sem instalação. Textos lidos ficam guardados para usar sem internet.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="zone">
+          <p class="kicker rv">Como funciona</p>
+          <h2 class="big rv">Três passos até o culto começar.</h2>
+          <p class="lede rv">Do cabo HDMI à primeira oração em menos de um minuto.</p>
+          <div class="how">
+            <article class="gc rv">
+              <span class="num">01</span>
+              <h3>Conecte a TV</h3>
+              <p>Ligue o HDMI e use <kbd>Win</kbd> + <kbd>P</kbd> → Estender.</p>
+            </article>
+            <article class="gc rv" style="--d: 0.08s">
+              <span class="num">02</span>
+              <h3>Abra a tela da TV</h3>
+              <p>Arraste a janela para a TV e dê dois cliques para tela cheia.</p>
+            </article>
+            <article class="gc rv" style="--d: 0.16s">
+              <span class="num">03</span>
+              <h3>Conduza pelo painel</h3>
+              <p>Avance, destaque e abra versículos enquanto todos acompanham.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="cta rv">
+          <h2 class="big">Pronto para o devocional de hoje?</h2>
+          <p class="lede" style="margin: 0 auto 28px">O culto de exemplo sobre o Salmo 23 já está montado no painel.</p>
+          <div class="ctas">
+            <button class="btn solid lgx" data-v="app">
+              Abrir o painel <svg class="ic"><use href="#i-arrow" /></svg>
+            </button>
+          </div>
+        </section>
+        <footer><span>Devocional no Lar</span><span>Feito para o culto em família</span></footer>
+      </div>
+    </div>
+
+    <!-- ================= PAINEL ================= -->
+    <main id="app">
+      <aside class="panel">
+        <div class="ph">
+          <svg class="ic"><use href="#i-list" /></svg>Roteiro do culto
+        </div>
+        <div id="rot"></div>
+      </aside>
+
+      <div id="center">
+        <div class="pvwrap">
+          <div class="stagebox"><div class="frame" id="pv"></div></div>
+          <div class="side">
+            <div class="live" id="liveTag">Ao vivo fora do roteiro · ▶ volta ao roteiro</div>
+            <div>
+              <div class="lbl" style="margin-bottom: 6px">Próximo</div>
+              <div class="frame" id="nx"></div>
+            </div>
+            <span id="tvState">TV: não conectada</span>
+            <div id="violao"></div>
+            <div class="hint">
+              Clique numa linha da prévia para destacá-la na TV. Arraste sobre palavras para marcar só elas. Duplo clique numa referência
+              abre o versículo em destaque.
+            </div>
+          </div>
+        </div>
+        <div class="bar">
+          <div class="grp">
+            <button class="btn" id="bPrev" title="Anterior (←)">
+              <svg class="ic"><use href="#i-left" /></svg>Anterior</button
+            ><button class="btn pri" id="bNext" title="Próximo (→ ou espaço)">
+              Próximo<svg class="ic"><use href="#i-right" /></svg>
+            </button>
+          </div>
+          <div class="grp">
+            <button class="btn" id="bBlack" title="B">
+              <svg class="ic"><use href="#i-eyeoff" /></svg>Tela preta</button
+            ><button class="btn" id="bDim" title="D">
+              <svg class="ic"><use href="#i-dim" /></svg>Esmaecer</button
+            ><button class="btn" id="bClear" title="X">
+              <svg class="ic"><use href="#i-eraser" /></svg>Limpar</button
+            ><button class="btn" id="bPtr" title="P">
+              <svg class="ic"><use href="#i-pointer" /></svg>Apontador
+            </button>
+          </div>
+          <div class="grp"><button class="btn" id="bFm" title="−">A−</button><button class="btn" id="bFp" title="+">A+</button></div>
+          <div class="grp">
+            <button class="btn" id="bChTV" title="C">
+              <svg class="ic"><use href="#i-music" /></svg>Cifras na TV</button
+            ><button class="btn on" id="bChPC">
+              <svg class="ic"><use href="#i-music" /></svg>Cifras no notebook
+            </button>
+          </div>
+          <div class="grp" title="Troca a versão de todos os textos bíblicos do culto">
+            <span class="lbl" style="align-self: center; padding: 0 4px">Bíblia</span
+            ><select id="pVer" style="width: auto; max-width: 220px"></select>
+          </div>
+          <div class="grp" id="tomGrp" style="display: none">
+            <span class="lbl" style="align-self: center; padding: 0 4px">Tom</span
+            ><button class="btn" id="tDn" title="Meio tom abaixo">−½</button
+            ><select id="tSel" style="width: auto; min-width: 78px"></select
+            ><button class="btn" id="tUp" title="Meio tom acima">+½</button><span class="hint" id="tOrig" style="align-self: center"></span>
+          </div>
+        </div>
+        <div id="strip"></div>
+        <div class="hint">
+          Atalhos: <kbd>→</kbd>/<kbd>espaço</kbd> próximo · <kbd>←</kbd> anterior · <kbd>B</kbd> tela preta · <kbd>D</kbd> esmaecer ·
+          <kbd>X</kbd> limpar · <kbd>P</kbd> apontador · <kbd>C</kbd> cifras na TV · <kbd>+</kbd>/<kbd>−</kbd> letra · <kbd>Esc</kbd> fecha
+          versículo · <kbd>F</kbd> tela única
+        </div>
+      </div>
+
+      <aside class="panel r">
+        <div class="tabs">
+          <button data-t="bib" class="on">Bíblia</button><button data-t="can">Cânticos</button><button data-t="cif">Cifras</button
+          ><button data-t="dev">Semanas</button><button data-t="jes">Jesus</button><button data-t="liv">Livros</button
+          ><button data-t="cul">Culto</button>
+        </div>
+        <div class="dest">
+          Adicionar em
+          <select id="dest"></select>
+        </div>
+
+        <div class="pane on" id="p-bib">
+          <div class="row"><input type="text" id="bRef" placeholder="Ex.: João 3:16-18, Sl 23, 1 Co 13" /></div>
+          <div class="row">
+            <select id="bVer" title="Versão da Bíblia"></select
+            ><button class="btn pri" id="bBuscar">
+              <svg class="ic"><use href="#i-search" /></svg>Buscar
+            </button>
+          </div>
+          <div class="hint" id="vInfo" style="margin: -2px 0 10px"></div>
+          <div class="row">
+            <button class="btn" id="bLive">
+              <svg class="ic"><use href="#i-play" /></svg>Projetar agora</button
+            ><button class="btn" id="bAdd">
+              <svg class="ic"><use href="#i-plus" /></svg>Roteiro
+            </button>
+          </div>
+          <div id="bOut" class="hint">Digite uma referência. Clique num versículo para mostrá-lo em destaque na TV.</div>
+        </div>
+
+        <div class="pane" id="p-can">
+          <div class="row">
+            <input type="text" id="cBusca" placeholder="Buscar por nome ou artista" /><button class="btn pri" id="cNova">
+              <svg class="ic"><use href="#i-plus" /></svg>Nova
+            </button>
+          </div>
+          <div class="row">
+            <select id="cCat">
+              <option value="">Todas as categorias</option></select
+            ><select id="cFonte" style="max-width: 150px">
+              <option value="">Todas</option>
+              <option value="ok">Com cifra</option>
+              <option value="falta">Falta colar</option>
+              <option value="pd">Domínio público</option>
+            </select>
+          </div>
+          <div class="row">
+            <select id="cArt" title="Mostrar só um cantor">
+              <option value="">Todos os cantores</option></select
+            ><select id="cOrdem" style="max-width: 150px" title="Como organizar a lista">
+              <option value="cantor">Por cantor</option>
+              <option value="nome">Por nome</option>
+            </select>
+          </div>
+          <div class="hint" id="cCount" style="margin: -2px 0 8px"></div>
+          <div class="list" id="cList"></div>
+          <div class="note">
+            Formato da cifra: acordes entre colchetes antes da sílaba, ex.: <code>[G]Tu és o pas[D]tor</code>. Uma linha vazia separa as
+            estrofes (cada estrofe vira um slide). Use <code>{Refrão}</code> para nomear a estrofe. Também dá para colar a cifra do Cifra
+            Club como ela vem (acordes em cima da letra): o app converte sozinho e detecta o tom.
+          </div>
+        </div>
+
+        <div class="pane" id="p-dev">
+          <div class="note" style="margin-top: 0">
+            52 devocionais em família, um por semana, seguindo o <b>Breve Catecismo de Westminster</b> no modelo do culto reformado: chamada
+            à adoração, cântico, leitura, catecismo, exposição, aplicação e oração. <b>Usar no culto</b> monta o roteiro inteiro da semana.
+          </div>
+          <div class="row"><input type="text" id="dBusca" placeholder="Buscar tema, pergunta ou texto" /></div>
+          <div class="hint" id="dInfo" style="margin: -2px 0 8px"></div>
+          <div class="list" id="dList"></div>
+        </div>
+
+        <div class="pane" id="p-cif">
+          <div class="note" style="margin-top: 0">
+            Lista de músicas que ainda estão sem cifra. Clique em <b>Abrir cifra</b>: o app abre a cifra <b>direto no Cifra Club</b>, sem
+            precisar procurar. Se o acesso automático for bloqueado, ele tenta importar sozinho; se não conseguir, a página abre numa aba
+            nova — é só copiar a cifra e colar no editor, que o app converte o formato e detecta o tom. Para uma música que
+            <b>não está no repertório</b>, clique em <b>Do Cifra Club</b>: procure, cole o link da música e ela fica salva no app.
+          </div>
+          <div class="row">
+            <input type="text" id="cifBusca" placeholder="Buscar música pelo nome ou artista" /><button
+              class="btn pri"
+              id="cifNova"
+              title="Trazer uma música que não está no repertório"
+            >
+              <svg class="ic"><use href="#i-plus" /></svg>Do Cifra Club
+            </button>
+          </div>
+          <div class="hint" id="cifCount" style="margin: -2px 0 8px"></div>
+          <div class="list" id="cifList"></div>
+        </div>
+
+        <div class="pane" id="p-liv">
+          <div class="note" style="margin-top: 0">
+            Catecismos de Westminster e livros de teologia (Calvino, Kuyper, Langston, Pearman, Eusébio…). Busque uma palavra e use o trecho
+            no culto: <b>Projetar</b> mostra na TV agora, <b>+ Roteiro</b> coloca no momento escolhido acima.
+          </div>
+          <div class="row"><select id="lLivro"></select></div>
+          <div class="row"><input type="text" id="lBusca" placeholder="Buscar palavra (ex.: graça, perdão, oração)" /></div>
+          <div class="list" id="lOut"></div>
+        </div>
+
+        <div class="pane" id="p-jes">
+          <div id="jRefs"></div>
+          <h3 class="sub">Falas de Jesus</h3>
+          <div id="jList"></div>
+        </div>
+
+        <div class="pane" id="p-cul">
+          <label class="f">Título</label><input type="text" id="cTit" /> <label class="f">Tema</label><input type="text" id="cTema" />
+          <label class="f">Data</label><input type="date" id="cData" /> <label class="f">Versão bíblica padrão</label
+          ><select id="cVer"></select>
+          <div class="row" style="margin-top: 14px; flex-wrap: wrap">
+            <button class="btn sm" id="fSave">
+              <svg class="ic"><use href="#i-save" /></svg>Salvar arquivo
+            </button>
+            <button class="btn sm" id="fOpen">
+              <svg class="ic"><use href="#i-folder" /></svg>Abrir arquivo
+            </button>
+            <button class="btn sm" id="fNew">
+              <svg class="ic"><use href="#i-file" /></svg>Novo culto
+            </button>
+            <button class="btn sm" id="fSample">
+              <svg class="ic"><use href="#i-spark" /></svg>Carregar exemplo
+            </button>
+            <button class="btn sm" id="fReload">
+              <svg class="ic"><use href="#i-refresh" /></svg>Recarregar textos
+            </button>
+          </div>
+          <div class="hint" id="saveInfo" style="margin: 10px 0 0"></div>
+          <label class="f">Adicionar outra versão da Bíblia (arquivo .json)</label>
+          <button class="btn sm" id="fBib">
+            <svg class="ic"><use href="#i-upload" /></svg>Importar Bíblia…
+          </button>
+          <div class="note">
+            Bíblia Livre (CC BY 3.0 BR, bibliaonline.net), Almeida 1911 e King James vêm da internet (getbible.net) e ficam guardadas no
+            notebook depois da primeira leitura. Para usar outras versões (ACF, ARA, NVI…), importe um arquivo JSON da Bíblia que você tenha
+            direito de usar — formato: lista de livros, cada um com <code>chapters</code> (lista de capítulos, cada capítulo uma lista de
+            versículos).
+          </div>
+          <div id="impList"></div>
+          <input type="file" id="fileCulto" accept=".json" hidden />
+          <input type="file" id="fileBib" accept=".json" hidden />
+        </div>
+      </aside>
+    </main>
+
+    <!-- ================= PREPARAR (MODO SIMPLES) ================= -->
+    <section id="preparar">
+      <div class="wrap" style="max-width: 760px">
+        <header class="hero">
+          <span class="pill rv"><b>Simples</b> Prepare o devocional do dia</span>
+          <h1 class="rv">O culto de hoje, em três passos.</h1>
+          <p class="lead rv">
+            Diga o texto principal. A IA monta a leitura, a exposição, os cânticos e a oração. Você revisa e apresenta na TV.
+          </p>
+        </header>
+        <div class="card-ia">
+          <div class="note" style="margin-top: 0">
+            Informe <b>somente o texto bíblico</b>. A IA completa o restante (liturgia, exposição e aplicação) conforme a teologia
+            reformada, com explicação e exegese do texto. Para a IA funcionar, abra o app pelo atalho <b>Devocional no Lar</b> (precisa de
+            internet).
+          </div>
+          <label class="f">Texto bíblico</label>
+          <input type="text" id="iaTexto" placeholder="Ex.: Romanos 8:1-11" />
+          <label class="f">Versão da Bíblia</label>
+          <select id="iaVer"></select>
+          <details class="ia-ajustes">
+            <summary>Ajustes (opcional)</summary>
+            <label class="f">Tema</label>
+            <input type="text" id="iaTema" placeholder="Deixe em branco para a IA definir" />
+            <div class="row">
+              <div style="flex: 1">
+                <label class="f">Público</label>
+                <select id="iaPublico">
+                  <option>Família</option>
+                  <option>Família com crianças</option>
+                  <option>Adultos</option>
+                  <option>Jovens</option>
+                </select>
+              </div>
+              <div style="flex: 1">
+                <label class="f">Tamanho</label>
+                <select id="iaTamanho">
+                  <option value="curto">Curto (~15 min)</option>
+                  <option value="medio" selected>Médio (~30 min)</option>
+                  <option value="longo">Longo (~45 min)</option>
+                </select>
+              </div>
+            </div>
+            <label class="f">Cânticos</label>
+            <input type="text" id="iaCanticos" placeholder="Deixe em branco para a IA escolher" />
+            <label class="f">Observações / direção</label>
+            <textarea id="iaObs" style="min-height: 80px" placeholder="Algo específico que você quer enfatizar?"></textarea>
+          </details>
+          <div class="ia-gerar">
+            <button class="btn pri" id="iaGerar">✨ Montar devocional do dia</button><span class="hint" id="iaInfo"></span>
+          </div>
+          <div class="ia-ferramentas">
+            <div class="tit">Ferramentas</div>
+            <div class="ia-grade">
+              <button class="btn" id="iaEntender"><span class="em">📖</span>Entender este texto</button>
+              <button class="btn" id="iaPerguntas"><span class="em">🧒</span>Perguntas das crianças</button>
+              <button class="btn" id="iaCatecismo"><span class="em">📜</span>Ligar com o catecismo</button>
+              <button class="btn" id="iaCifra" title="Trazer uma música que não está no repertório">
+                <span class="em">🎵</span>Música do Cifra Club
+              </button>
+            </div>
+            <div class="row">
+              <input type="text" id="iaDuvida" placeholder="Tirar dúvida (ex.: o que é graça?)" />
+              <button class="btn" id="iaDuvidaBtn">Perguntar</button>
+            </div>
+          </div>
+          <div class="ia-apresentar">
+            <button class="btn pri lgx" id="sApresentar">
+              <svg class="ic"><use href="#i-tv" /></svg>Apresentar na TV
+            </button>
+            <button class="btn lgx" id="sTelaUnica">
+              <svg class="ic"><use href="#i-monitor" /></svg>Tela única
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="modal"><div class="mbox" id="mbox"></div></div>
+    <div id="single"><div class="frame" id="sg"></div></div>
+    <div id="toast"></div>
+
+    <!-- Ordem importa: cada arquivo pode usar o que os anteriores definiram. -->
+    <script src="js/core.js"></script>
+    <!-- lógica pura: referências, tons, cifras (testada) -->
+    <script src="js/biblioteca.js"></script>
+    <!-- hinos e catálogo de cânticos -->
+    <script src="js/hinario.js"></script>
+    <!-- 81 cânticos com cifra (hinos, salmos, infantis) -->
+    <script src="js/devocionais.js"></script>
+    <!-- 52 devocionais semanais (Breve Catecismo) -->
+    <script src="js/config.js"></script>
+    <!-- AJUSTES E TEXTOS: comece por aqui -->
+    <script src="js/util.js"></script>
+    <!-- atalhos comuns ($, esc, LS, toast) -->
+    <script src="js/palco.js"></script>
+    <!-- aparência dos slides -->
+    <script src="js/dados.js"></script>
+    <!-- Bíblia, cânticos salvos, culto, backup -->
+    <script src="js/apresentacao.js"></script>
+    <!-- slides, navegação, destaques, teclado -->
+    <script src="js/tv.js"></script>
+    <!-- janela da TV, tela única, cronômetro -->
+    <script src="js/painel.js"></script>
+    <!-- roteiro e abas da direita -->
+    <script src="js/editores.js"></script>
+    <!-- janelas de edição -->
+    <script src="js/ia.js"></script>
+    <!-- assistente de IA (aba "Assistente") -->
+    <script src="js/main.js"></script>
+    <!-- inicialização -->
+  </body>
+</html>
