@@ -372,11 +372,49 @@ function storeSong(s) {
   i < 0 ? SAVED.push(rec) : (SAVED[i] = rec);
   LS.set("dl_cancoes", SAVED);
   LIB = buildLib();
+  enviarCancoes();
 }
 function removeSong(id) {
   SAVED = SAVED.filter((x) => x.id !== id);
   LS.set("dl_cancoes", SAVED);
   LIB = buildLib();
+  enviarCancoes();
+}
+/* repertório compartilhado: quando o app roda pelo atalho (servidor deste computador), as músicas
+   também ficam no arquivo dados-locais/cancoes.json — qualquer navegador do computador vê as mesmas */
+let envioCancoes = null;
+function enviarCancoes() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  clearTimeout(envioCancoes);
+  envioCancoes = setTimeout(() => {
+    fetch("api/cancoes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(SAVED) }).catch(() => {});
+  }, 1200);
+}
+async function sincronizarCancoes() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  try {
+    const r = await fetch("api/cancoes", { cache: "no-store" });
+    if (!r.ok) return;
+    const srv = await r.json();
+    if (!Array.isArray(srv)) return;
+    const ids = new Set(SAVED.map((s) => s.id));
+    let novas = 0;
+    for (const s of srv)
+      if (s && s.id && s.cp && !ids.has(s.id)) {
+        SAVED.push(s);
+        novas++;
+      }
+    if (novas) {
+      LS.set("dl_cancoes", SAVED);
+      LIB = buildLib();
+      if (typeof renderLib === "function") renderLib();
+      toast(novas + " músicas carregadas do repertório deste computador");
+    }
+    /* o arquivo fica com a soma do que este navegador e o arquivo tinham */
+    if (SAVED.length && (novas || srv.length !== SAVED.length)) enviarCancoes();
+  } catch {
+    /* app aberto sem o servidor (ou na internet): segue só com o navegador */
+  }
 }
 const songItem = (s) => ({
   tipo: "cancao",

@@ -464,6 +464,7 @@
             </div>
           </div>
         </div>
+        <div class="song-nav" id="pvNav"></div>
         <div class="bar">
           <div class="grp">
             <button class="btn" id="bPrev" title="Anterior (←)">
@@ -513,7 +514,7 @@
       <aside class="panel r">
         <div class="tabs">
           <button data-t="bib" class="on">Bíblia</button><button data-t="can">Cânticos</button><button data-t="cif">Cifras</button
-          ><button data-t="dev">Semanas</button><button data-t="jes">Jesus</button><button data-t="liv">Livros</button
+          ><button data-t="dev">Semanas</button><button data-t="jes">Jesus</button><button data-t="liv">Reformado</button
           ><button data-t="cul">Culto</button>
         </div>
         <div class="dest">
@@ -605,11 +606,12 @@
 
         <div class="pane" id="p-liv">
           <div class="note" style="margin-top: 0">
-            Catecismos de Westminster e livros de teologia (Calvino, Kuyper, Langston, Pearman, Eusébio…). Busque uma palavra e use o trecho
-            no culto: <b>Projetar</b> mostra na TV agora, <b>+ Roteiro</b> coloca no momento escolhido acima.
+            <b>Material Reformado:</b> Bíblia de Estudo de Genebra, Catecismos de Westminster, João Calvino, Abraham Kuyper, James Montgomery
+            Boice e Doutrinas da Teologia Reformada. Busque uma palavra ou referência bíblica (ex.: <i>graça</i>, <i>Romanos 8</i>) e use no
+            culto: <b>Projetar</b> mostra na TV agora, <b>+ Roteiro</b> adiciona ao estudo.
           </div>
           <div class="row"><select id="lLivro"></select></div>
-          <div class="row"><input type="text" id="lBusca" placeholder="Buscar palavra (ex.: graça, perdão, oração)" /></div>
+          <div class="row"><input type="text" id="lBusca" placeholder="Buscar assunto ou texto (ex.: graça, Romanos 8)" /></div>
           <div class="list" id="lOut"></div>
         </div>
 
@@ -715,6 +717,9 @@
               <button class="btn" id="iaEntender"><span class="em">📖</span>Entender este texto</button>
               <button class="btn" id="iaPerguntas"><span class="em">🧒</span>Perguntas das crianças</button>
               <button class="btn" id="iaCatecismo"><span class="em">📜</span>Ligar com o catecismo</button>
+              <button class="btn" id="iaReformado" title="Consultar e adicionar trechos do acervo reformado ao estudo">
+                <span class="em">📚</span>Material reformado
+              </button>
               <button class="btn" id="iaCifra" title="Trazer uma música que não está no repertório">
                 <span class="em">🎵</span>Música do Cifra Club
               </button>
@@ -737,7 +742,7 @@
     </section>
 
     <div id="modal"><div class="mbox" id="mbox"></div></div>
-    <div id="single"><div class="frame" id="sg"></div></div>
+    <div id="single"><div class="frame" id="sg"></div><div class="song-nav" id="sgNav"></div></div>
     <div id="toast"></div>
 
     <!-- Ordem importa: cada arquivo pode usar o que os anteriores definiram. -->

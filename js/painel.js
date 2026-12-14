@@ -62,7 +62,12 @@ $("#rot").addEventListener("click", (e) => {
 function thumbText(d) {
   if (d.kind === "capa") return d.titulo;
   if (d.kind === "biblia") return d.label + (d.verses ? " — " + d.verses[0].t : "");
-  if (d.kind === "cancao") return (d.label ? d.label + ": " : "") + (d.lines[0] || []).map((g) => g.tx).join("");
+  if (d.kind === "cancao")
+    return (
+      (d.paginas > 1 ? `Pág. ${d.pagina}/${d.paginas} · ` : "") +
+      (d.label ? d.label + ": " : "") +
+      (d.lines[0] || []).map((g) => g.tx).join("")
+    );
   return d.titulo + (d.linhas && d.linhas[0] ? " — " + d.linhas[0] : "");
 }
 const KL = { capa: "Capa", biblia: "Bíblia", cancao: "Cântico", expo: "Slide", texto: "Texto" };
@@ -418,16 +423,25 @@ async function livro(id) {
   if (!LIVCACHE[id]) {
     const d = await (await fetch("livros/" + id + ".json")).json();
     const meta = LIVROS.find((l) => l.id === id) || {};
-    /* cada trecho: { rotulo, texto } — no catecismo é pergunta + resposta */
-    d.trechos =
-      d.tipo === "catecismo"
-        ? d.itens.map((x) => ({ rotulo: `${d.titulo} · ${x.t}`, texto: `${x.t}. ${x.p}\nR. ${x.r}`, ref: x.ref }))
-        : d.capitulos.flatMap((c) =>
-            c.paragrafos.map((p) => ({
-              rotulo: `${meta.autor ? meta.autor + ", " : ""}${d.titulo}${c.titulo ? " · " + c.titulo : ""}`,
-              texto: p
-            }))
-          );
+    /* cada trecho: { rotulo, texto } — catecismo, comentário bíblico ou livro */
+    if (d.tipo === "catecismo") {
+      d.trechos = (d.itens || []).map((x) => ({ rotulo: `${d.titulo} · ${x.t}`, texto: `${x.t}. ${x.p}\nR. ${x.r}`, ref: x.ref }));
+    } else if (d.tipo === "comentario") {
+      d.trechos = (d.notas || []).map((nt) => {
+        const bk = BOOKS[nt.b] ? BOOKS[nt.b][0] : "";
+        const ref = bk
+          ? `${bk}${nt.c ? " " + nt.c + (nt.v1 ? ":" + nt.v1 + (nt.v2 > nt.v1 ? "-" + nt.v2 : "") : "") : " (Introdução)"}`
+          : "";
+        return { rotulo: `${d.titulo}${ref ? " · " + ref : ""}`, texto: nt.tx, ref };
+      });
+    } else {
+      d.trechos = (d.capitulos || []).flatMap((c) =>
+        (c.paragrafos || []).map((p) => ({
+          rotulo: `${meta.autor ? meta.autor + ", " : ""}${d.titulo}${c.titulo ? " · " + c.titulo : ""}`,
+          texto: p
+        }))
+      );
+    }
     LIVCACHE[id] = d;
   }
   return LIVCACHE[id];
@@ -439,7 +453,7 @@ async function renderLivros() {
   const ids = id ? [id] : LIVROS.map((l) => l.id);
   if (!q && !id) {
     $("#lOut").innerHTML =
-      '<p class="hint">Escolha um livro ou digite uma palavra (ex.: graça, justificação, Calvino) para achar trechos.</p>';
+      '<p class="hint">Escolha uma obra reformada ou digite um assunto / texto bíblico (ex.: graça, soberania, Romanos 8).</p>';
     return;
   }
   $("#lOut").innerHTML = '<p class="hint">Buscando…</p>';
@@ -448,7 +462,7 @@ async function renderLivros() {
   for (const i of ids) {
     const d = await livro(i);
     for (const t of d.trechos) {
-      if (termos.length && !termos.every((w) => norm(t.texto).includes(w))) continue;
+      if (termos.length && !termos.every((w) => norm(t.rotulo + " " + t.texto).includes(w))) continue;
       LIVRES.push(t);
       if (LIVRES.length >= 80) break;
     }

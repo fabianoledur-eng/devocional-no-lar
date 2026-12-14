@@ -61,11 +61,14 @@ renderLib();
 renderDev();
 rebuild();
 ensureTexts();
-document.body.classList.add("modo-simples");
+/* ?avancado=1 abre o painel completo (modo simples é o padrão) */
+if (/[?&]avancado=1/.test(location.search)) document.body.classList.remove("modo-simples");
+else document.body.classList.add("modo-simples");
 setView(LS.get("dl_view", "home"));
 renderSaveInfo();
 remindBackup();
 receberCifraDoFavorito();
+sincronizarCancoes();
 /* PWA: só registra o service worker em http(s). Em file:// nao e suportado e o app ja vem dos arquivos locais. */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

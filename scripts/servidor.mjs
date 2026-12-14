@@ -9,7 +9,7 @@
    Uso manual: npm run app
    ========================================================================== */
 import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, stat, writeFile, mkdir } from "node:fs/promises";
 import { statSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, normalize, extname, sep } from "node:path";
@@ -49,7 +49,9 @@ const VERSAO = String(
   )
 );
 /* nunca entrega estes arquivos (chave da IA, dependências, configurações) */
-const BLOQUEADOS = /(^|[\\/])(\.groq-key|\.git|\.env|node_modules|\.vscode)([\\/]|$)/i;
+const BLOQUEADOS = /(^|[\\/])(\.groq-key|\.git|\.env|node_modules|\.vscode|dados-locais)([\\/]|$)/i;
+/* músicas do app guardadas num arquivo deste computador: todo navegador vê o mesmo repertório */
+const ARQ_CANCOES = join(RAIZ, "dados-locais", "cancoes.json");
 
 function abrirNavegador() {
   const cmd =
@@ -64,12 +66,12 @@ function json(res, status, obj) {
   });
   res.end(JSON.stringify(obj));
 }
-function lerCorpo(req) {
+function lerCorpo(req, max = 1e6) {
   return new Promise((resolve, reject) => {
     let d = "";
     req.on("data", (c) => {
       d += c;
-      if (d.length > 1e6) reject(new Error("corpo muito grande"));
+      if (d.length > max) reject(new Error("corpo muito grande"));
     });
     req.on("end", () => resolve(d));
     req.on("error", reject);
@@ -100,6 +102,29 @@ const server = createServer(async (req, res) => {
     json(res, 200, { ok: true });
     setTimeout(() => process.exit(0), 200);
     return;
+  }
+  if (url.pathname === "/api/cancoes") {
+    if (req.method === "GET") {
+      try {
+        return json(res, 200, JSON.parse(await readFile(ARQ_CANCOES, "utf8")));
+      } catch {
+        return json(res, 200, []);
+      }
+    }
+    /* só o próprio app (mesmo endereço) grava; páginas de outros endereços só leem */
+    const mesmo = !req.headers.origin || req.headers.origin === `http://${req.headers.host}`;
+    if (req.method === "POST" && mesmo) {
+      try {
+        const lista = JSON.parse(await lerCorpo(req, 30e6));
+        if (!Array.isArray(lista)) return json(res, 400, { error: "lista inválida" });
+        await mkdir(dirname(ARQ_CANCOES), { recursive: true });
+        await writeFile(ARQ_CANCOES, JSON.stringify(lista));
+        return json(res, 200, { ok: true, n: lista.length });
+      } catch (e) {
+        return json(res, 400, { error: e.message });
+      }
+    }
+    return json(res, 405, { error: "método não permitido" });
   }
   if (url.pathname === "/api/cifra") {
     const { status, obj } = await baixarCifra(url.searchParams.get("url"));

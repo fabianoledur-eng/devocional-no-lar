@@ -70,13 +70,13 @@ const STAGE_CSS = css`
   .sl {
     position: absolute;
     inset: 0;
-    padding: 4.5cqw 6.5cqw;
+    padding: 4cqw 6cqw;
     display: flex;
     flex-direction: column;
     justify-content: center;
     font-family: "Cormorant Garamond", Georgia, serif;
-    font-size: calc(2.7cqw * var(--user, 1) * var(--fit, 1));
-    line-height: 1.3;
+    font-size: calc(2.35cqw * var(--user, 1) * var(--fit, 1));
+    line-height: 1.32;
     overflow: hidden;
   }
   .frame.anim .sl {
@@ -114,14 +114,14 @@ const STAGE_CSS = css`
     color: var(--acc);
   }
   .capa h1 {
-    font-size: 2.8em;
-    line-height: 1.02;
+    font-size: 2.35em;
+    line-height: 1.06;
     margin: 0.15em 0 0.25em;
     font-weight: 700;
     max-width: 90%;
   }
   .capa .sub {
-    font-size: 1.2em;
+    font-size: 1.1em;
     font-style: italic;
     opacity: 0.88;
     margin: 0;
@@ -134,8 +134,9 @@ const STAGE_CSS = css`
     border-radius: 1em;
   }
   .bib p {
-    font-size: 1.3em;
-    margin: 0 0 0.3em;
+    font-size: 1.08em;
+    line-height: 1.38;
+    margin: 0 0 0.32em;
     font-weight: 600;
   }
   .bib sup {
@@ -150,41 +151,87 @@ const STAGE_CSS = css`
     opacity: 0.7;
     font-style: italic;
   }
-  .cancao .ln {
+  .sl.cancao {
+    padding: 3.2cqw 5.5cqw;
+    align-items: center;
+    text-align: center;
+    justify-content: safe center;
+  }
+  .sl.cancao .ref {
+    margin-bottom: 0.65em;
+  }
+  .cancao .stz-inst {
     font-family: "Nunito Sans", system-ui, sans-serif;
-    font-size: 1.15em;
+    font-size: 1.25em;
+    font-weight: 800;
+    margin: 0.4em 0;
+  }
+  .cancao .stz-inst b {
+    display: block;
+    font-size: 0.65em;
+    opacity: 0.85;
+    margin-bottom: 0.35em;
+  }
+  .cancao .stz-inst span {
+    color: var(--acc);
+    letter-spacing: 0.06em;
+  }
+  .nochords .stz-inst {
+    display: none;
+  }
+  .cancao .ln {
+    text-align: center;
+    font-family: "Nunito Sans", system-ui, sans-serif;
+    font-size: 1.28em;
     font-weight: 600;
-    line-height: 1.15;
-    margin: 0.18em 0;
+    line-height: 1.22;
+    margin: 0.2em 0;
   }
   .sg {
     display: inline-flex;
     flex-direction: column;
     white-space: pre;
     vertical-align: bottom;
+    position: relative;
   }
   .sg i {
     font-style: normal;
-    font-size: 0.62em;
+    font-size: 0.64em;
     font-weight: 800;
     color: var(--acc);
     height: 1.25em;
     line-height: 1.25em;
+    text-align: left;
+  }
+  /* acorde no meio de uma palavra: não abre espaço entre as sílabas (ex.: "m im" → "mim") */
+  .sg.mid {
+    padding-top: 0.8em;
+  }
+  .sg.mid i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    overflow: visible;
+    white-space: nowrap;
+  }
+  .nochords .sg.mid {
+    padding-top: 0;
   }
   .nochords .sg i {
     display: none;
   }
   .expo h2,
   .texto h2 {
-    font-size: 2em;
-    line-height: 1.05;
-    margin: 0 0 0.5em;
+    font-size: 1.55em;
+    line-height: 1.08;
+    margin: 0 0 0.45em;
     font-weight: 700;
   }
   .cols {
     display: grid;
     grid-template-columns: 1.05fr 1fr;
-    gap: 2.4em;
+    gap: 2.2em;
     align-items: start;
   }
   .cols.one {
@@ -195,9 +242,10 @@ const STAGE_CSS = css`
     padding-left: 1.1em;
   }
   .expo li {
-    font-size: 1.15em;
+    font-size: 1.05em;
+    line-height: 1.32;
     font-weight: 600;
-    margin-bottom: 0.45em;
+    margin-bottom: 0.42em;
   }
   .expo li::marker {
     color: var(--acc);
@@ -229,9 +277,10 @@ const STAGE_CSS = css`
     color: var(--jes);
   }
   .texto p {
-    font-size: 1.3em;
+    font-size: 1.08em;
+    line-height: 1.38;
     font-weight: 600;
-    margin: 0 0 0.45em;
+    margin: 0 0 0.42em;
   }
   [data-k] {
     transition:
@@ -2198,18 +2247,37 @@ function slideHTML(s, chords, o = {}) {
       return `<div class="sl bib"><div class="ref">${esc(s.label)}<span>${esc(s.ver)}</span></div><p class="muted">${s.err ? "Não foi possível carregar o texto (" + esc(s.err) + ")." : "Carregando o texto…"}</p></div>`;
     return `<div class="sl bib"><div class="ref">${esc(s.label)}<span>${esc(s.ver)}</span></div>${s.verses.map((v) => `<p data-k="v${v.n}"><sup>${v.n}</sup>${esc(v.t)}</p>`).join("")}</div>`;
   }
-  if (s.kind === "cancao")
-    return `<div class="sl cancao ${chords ? "" : "nochords"}"><div class="ref">${esc(s.titulo)}${s.label ? `<span>${esc(s.label)}</span>` : ""}${chords && s.tom ? `<span>Tom: ${esc(s.tom)}</span>` : ""}</div>${s.lines
-      .map((g, i) =>
-        chords ||
-        g
-          .map((x) => x.tx)
-          .join("")
-          .trim()
-          ? `<div class="ln" data-k="l${i}">${g.map((x) => `<span class="sg"><i>${esc(x.ch) || " "}</i>${esc(x.tx)}</span>`).join("")}</div>`
-          : ""
-      )
-      .join("")}</div>`;
+  if (s.kind === "cancao") {
+    const stanzas = s.stanzas || [{ label: s.label || "", lines: s.lines || [] }];
+    let li = 0;
+    const renderSeg = (x, idx, arr) => {
+      const prev = idx > 0 ? arr[idx - 1] : null;
+      const mid = Boolean(x.ch && prev && /\S$/.test(prev.tx || "") && /^\S/.test(x.tx || ""));
+      return `<span class="sg${mid ? " mid" : ""}"><i>${esc(x.ch) || "\u00a0"}</i>${esc(x.tx)}</span>`;
+    };
+    const body = stanzas
+      .map((stz) => {
+        if (stz.instrumental) {
+          if (!chords || !stz.chords || !stz.chords.length)
+            return `<div class="muted" style="font-size:0.95em">${esc(stz.label || "Instrumental")}</div>`;
+          return `<div class="stz stz-inst"><b>${esc(stz.label)}</b><span>( ${stz.chords.map(esc).join("   ")} )</span></div>`;
+        }
+        return stz.lines
+          .map((g) => {
+            const idx = li++;
+            return chords ||
+              g
+                .map((x) => x.tx)
+                .join("")
+                .trim()
+              ? `<div class="ln" data-k="l${idx}">${g.map(renderSeg).join("")}</div>`
+              : "";
+          })
+          .join("");
+      })
+      .join("");
+    return `<div class="sl cancao ${chords ? "" : "nochords"}"><div class="ref">${esc(s.titulo)}${s.label ? `<span>${esc(s.label)}</span>` : ""}${chords && s.tom ? `<span>Tom: ${esc(s.tom)}</span>` : ""}${s.paginas > 1 ? `<span>${s.pagina}/${s.paginas}</span>` : ""}</div>${body}</div>`;
+  }
   if (s.kind === "expo") {
     const revela = revealTotal(s) > 0 && typeof o.rv === "number";
     /* classe de cada item: oc = ainda escondido, nw = acabou de aparecer (anima) */
@@ -2316,15 +2384,16 @@ function fit(frame) {
   if (!sl || !frame.clientHeight) return;
   /* mede sem as animações de entrada (elas deslocam os itens e enganariam a medida) */
   frame.classList.add("medindo");
+  const isCancao = sl.classList.contains("cancao");
   /* busca binária do tamanho que cabe (no máximo 6 medidas, em vez de até 16) */
   const cabe = (f) => {
     sl.style.setProperty("--fit", f);
-    return sl.scrollHeight <= sl.clientHeight + 2;
+    return sl.scrollHeight <= sl.clientHeight + 2 && (!isCancao || sl.scrollWidth <= sl.clientWidth + 2);
   };
   if (!cabe(1)) {
-    let lo = 0.2,
+    let lo = isCancao ? 0.15 : 0.2,
       hi = 1;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < (isCancao ? 8 : 6); i++) {
       const m = (lo + hi) / 2;
       if (cabe(m)) lo = m;
       else hi = m;

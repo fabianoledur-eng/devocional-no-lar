@@ -58,25 +58,21 @@ function bibleSlides(label, ver, verses, err) {
   const ch = chunkVerses(verses);
   return ch.map((v, k) => ({ kind: "biblia", label, ver: verName(ver) + (ch.length > 1 ? ` · ${k + 1}/${ch.length}` : ""), verses: v }));
 }
-/* uma estrofe só vira slide se tiver algum texto cantado (ignora linhas só de acordes) */
-const hasLyrics = (stanza) =>
-  stanza.lines.some((line) =>
-    line
-      .map((seg) => seg.tx)
-      .join("")
-      .trim()
-  );
 function itemSlides(it, sec) {
   const ver = it.ver || C.versao;
   if (it.tipo === "biblia") return bibleSlides(it.label || it.ref, ver, it.verses, it.err);
   if (it.tipo === "cancao") {
-    const st = parseCP(it.cp).filter(hasLyrics);
-    return (st.length ? st : [{ label: "", lines: [] }]).map((x) => ({
+    /* Opção 1: 1 seção única por tela (Intro, Verso 1, Refrão, Ponte...) + botões rápidos para pular/repetir */
+    const secoes = buildSongPages(parseCP(it.cp), 10);
+    return secoes.map((p) => ({
       kind: "cancao",
       titulo: it.titulo,
       tom: it.tom,
-      label: x.label,
-      lines: x.lines
+      label: p.label,
+      pagina: p.pagina,
+      paginas: p.paginas,
+      stanzas: p.stanzas,
+      lines: p.stanzas.flatMap((x) => x.lines)
     }));
   }
   if (it.tipo === "expo") {
@@ -144,11 +140,35 @@ function itemSlides(it, sec) {
         }))
       }
     ];
-  const blocks = String(it.corpo || "")
+  const rawBlocks = String(it.corpo || "")
     .split(/\n\s*\n/)
     .map((b) => b.split("\n").filter((l) => l.trim()))
     .filter((b) => b.length);
-  return (blocks.length ? blocks : [[]]).map((b) => ({ kind: "texto", sec, titulo: it.titulo, linhas: b }));
+  /* divide blocos de texto muito longos (> ~420 letras) em slides seguintes para manter a fonte padronizada */
+  const blocks = [];
+  rawBlocks.forEach((b) => {
+    const joined = b.join("\n");
+    if (joined.length <= 420) {
+      blocks.push(b);
+      return;
+    }
+    const frases = b.flatMap((l) => l.match(/[^.!?;]+[.!?;]*["”]?\s*/g) || [l]);
+    let cur = "";
+    frases.forEach((f) => {
+      if (cur && (cur + f).length > 420) {
+        blocks.push([cur.trim()]);
+        cur = "";
+      }
+      cur += f;
+    });
+    if (cur.trim()) blocks.push([cur.trim()]);
+  });
+  return (blocks.length ? blocks : [[]]).map((b, k, arr) => ({
+    kind: "texto",
+    sec,
+    titulo: it.titulo + (arr.length > 1 ? ` (${k + 1}/${arr.length})` : ""),
+    linhas: b
+  }));
 }
 function buildDeck() {
   const d = [
@@ -252,10 +272,66 @@ function renderAll() {
     $("#tOrig").textContent = sg.tomOrig && sg.tomOrig !== k ? "original: " + sg.tomOrig : "";
   }
   renderStrip();
+  renderSongNav();
   markRoteiro();
   renderJesusRefs();
   renderViolao();
 }
+
+/* ============ barra rápida de seções do cântico (1-9 e clique) ============ */
+function songSectionSlides() {
+  const s = cur();
+  if (!s || s.kind !== "cancao") return [];
+  if (S.live) {
+    return S.live.map((x, idx) => ({ idx, label: x.label || `Parte ${idx + 1}`, active: idx === S.li, live: true }));
+  }
+  if (!s.at) return [];
+  const out = [];
+  S.deck.forEach((x, idx) => {
+    if (x.kind === "cancao" && x.at && x.at.si === s.at.si && x.at.ii === s.at.ii) {
+      out.push({ idx, label: x.label || `Parte ${out.length + 1}`, active: idx === S.i, live: false });
+    }
+  });
+  return out;
+}
+function jumpSongSection(item) {
+  if (!item) return;
+  animateNext = true;
+  if (item.live) {
+    S.li = item.idx;
+    renderAll();
+  } else {
+    go(item.idx);
+  }
+}
+function renderSongNav() {
+  const secs = songSectionSlides();
+  const show = secs.length > 1;
+  const html = show
+    ? secs
+        .map(
+          (x, n) =>
+            `<button type="button" class="${x.active ? "on" : ""}" data-sidx="${x.idx}" data-live="${x.live ? 1 : 0}" title="Tecla ${n < 9 ? n + 1 : ""}">${n < 9 ? `<kbd>${n + 1}</kbd>` : ""}${esc(x.label)}</button>`
+        )
+        .join("")
+    : "";
+  ["#pvNav", "#sgNav"].forEach((sel) => {
+    const el = $(sel);
+    if (!el) return;
+    el.classList.toggle("on", show);
+    el.innerHTML = html;
+  });
+}
+["#pvNav", "#sgNav"].forEach((sel) => {
+  const el = $(sel);
+  if (!el) return;
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-sidx]");
+    if (!b) return;
+    e.stopPropagation();
+    jumpSongSection({ idx: +b.dataset.sidx, live: b.dataset.live === "1" });
+  });
+});
 
 /* ============ acordes no violão (só no notebook, ao lado da prévia) ============ */
 /* casas da corda grave (Mi) até a aguda (mi); -1 = não tocar */
@@ -656,6 +732,16 @@ function onKey(e) {
       renderAll();
     } else if ($("#single").classList.contains("on")) toggleSingle();
     return;
+  }
+  /* teclas 1..9 pulam direto para a seção do cântico (Intro, Verso 1, Refrão, Ponte...) */
+  if (/^[1-9]$/.test(e.key)) {
+    const secs = songSectionSlides();
+    const alvo = secs[+e.key - 1];
+    if (alvo) {
+      e.preventDefault();
+      jumpSongSection(alvo);
+      return;
+    }
   }
   const acao = Object.keys(ATALHOS).find((a) => ATALHOS[a].includes(e.key));
   if (acao && ACOES[acao]) {

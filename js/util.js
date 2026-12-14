@@ -34,7 +34,22 @@ function toast(m) {
 }
 
 /* ============ núcleo reaproveitado (core.js, biblioteca.js, hinario.js, devocionais.js) ============ */
-const { BOOKS, norm, parseRef, refLabel, parseCP, nomeSecao, detectKey, normKey, keyOpts, setSongKey, shiftSong, convertCifra, keyParts } =
-  window.DL;
+const {
+  BOOKS,
+  norm,
+  parseRef,
+  refLabel,
+  parseCP,
+  nomeSecao,
+  detectKey,
+  normKey,
+  keyOpts,
+  setSongKey,
+  shiftSong,
+  convertCifra,
+  keyParts,
+  paginateSong,
+  buildSongPages
+} = window.DL;
 const { SAMPLE, CATS, HINARIO, DEVOCIONAIS, BENCAOS } = window.DL;
 const BUILTIN = [...window.DL.BUILTIN, ...HINARIO];

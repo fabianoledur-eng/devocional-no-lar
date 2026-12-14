@@ -97,3 +97,90 @@ test("catálogo e hinos estão disponíveis", () => {
   assert.equal(b.BUILTIN.length, b.HINOS.length + b.CATALOGO.length + 1);
   assert.ok(b.SAMPLE.cp.includes("[G]"));
 });
+
+test("isChordLine reconhece acordes entre parênteses com espaços e anotações como (Frase 1)", () => {
+  assert.equal(core.isChordLine("( C9 G D )"), true);
+  assert.equal(core.isChordLine("(C C4 C C4)"), true);
+  assert.equal(core.isChordLine("F (Frase 1)"), true);
+  assert.equal(core.isChordLine("Mais uma vez, de novo"), false);
+});
+
+test("paginateSong divide músicas grandes em até 5 páginas e descarta linhas só de acordes", () => {
+  const blocos = [];
+  for (let i = 1; i <= 40; i++) blocos.push(`[C9]Linha cantada número ${i}`);
+  blocos.push("( C9 G D )\n( C9 G D )\n( C9 G D )");
+  const st = core.parseCP(blocos.join("\n\n"));
+  const pags = core.paginateSong(st, 5);
+  assert.equal(pags.length, 5);
+  const todasLinhas = pags.flatMap((p) => p.flatMap((s) => s.lines.map((l) => l.map((g) => g.tx).join(""))));
+  assert.equal(todasLinhas.length, 40);
+  assert.ok(todasLinhas.every((t) => !/\(\s*C9/.test(t)));
+});
+
+test("parseCP e paginateSong preservam Intro, Verso 1, Refrão e Ponte (mesmo com linha vazia após rótulo)", () => {
+  const cp = `Intro: (C C4 C C4)
+
+{Verso 1}
+
+[C]Te amo, Deus
+[F7M/C]Tua graça nunca [C]falha
+
+Refrão:
+[F7M/C]És fiel em todo [C]tempo
+
+Ponte:
+
+[C/E]Tua bondade me [F7M/C]seguirá`;
+  const st = core.parseCP(cp);
+  const pags = core.paginateSong(st, 3);
+  const labels = pags.flatMap((p) => p.map((s) => s.label));
+  assert.deepEqual(labels, ["Introdução", "Verso 1", "Refrão", "Ponte"]);
+  assert.equal(pags[0][0].instrumental, true);
+  assert.deepEqual(pags[0][0].chords, ["C", "C4", "C", "C4"]);
+});
+
+test("buildSongPages cria 1 tela por seção única (Intro, Verso 1, Refrão, Verso 2, Ponte) sem duplicar repetições", () => {
+  const cp = `Intro: (C C4 C C4)
+
+Verso 1:
+[C]Te amo, Deus
+[F]Tua graça nunca falha
+[G]Todos os dias
+[Am]Eu estou em Tuas mãos
+
+Refrão:
+[F]És fiel em todo tempo
+[C]Em todo tempo Tu és bom
+[F]Com todo fôlego que tenho
+[G]Eu cantarei da bondade de Deus
+
+Verso 2:
+[C]Tua doce voz
+[F]Que me guia em meio ao fogo
+[G]Na escuridão
+[Am]Tua presença me conforta
+
+Refrão:
+[F]És fiel em todo tempo
+[C]Em todo tempo Tu és bom
+[F]Com todo fôlego que tenho
+[G]Eu cantarei da bondade de Deus
+
+Ponte:
+[C/E]Tua bondade me seguirá
+[G]Me seguirá Senhor
+[C/E]Eu me rendo a Ti meu ser
+[G]Entrego tudo a Ti
+
+Refrão:
+[F]És fiel em todo tempo
+[C]Em todo tempo Tu és bom
+[F]Com todo fôlego que tenho
+[G]Eu cantarei da bondade de Deus`;
+  const secs = core.buildSongPages(core.parseCP(cp), 10);
+  assert.deepEqual(
+    secs.map((s) => s.label),
+    ["Introdução", "Verso 1", "Refrão", "Verso 2", "Ponte"]
+  );
+  assert.equal(secs[0].paginas, 5);
+});

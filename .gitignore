@@ -11,3 +11,6 @@ livros/
 # arquivos soltos na raiz (não usados pelo app)
 /dados.js
 /image*.webp
+
+# músicas do app guardadas neste computador (servidor local)
+dados-locais/

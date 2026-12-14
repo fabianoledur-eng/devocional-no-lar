@@ -165,25 +165,37 @@
     if (/^(parte|estrofe|verso|verse)$/.test(n)) return "Verso";
     return r;
   }
+  const SEC_LINE_RE =
+    /^\s*(intro(?:du[çc][ãa]o)?|verso(?:\s*\d+)?|estrofe(?:\s*\d+)?|parte(?:\s*\d+)?|(?:primeira|segunda|terceira|quarta|quinta|sexta|s[ée]tima)\s+(?:parte|estrofe|verso)|pr[ée][- ]?refr[ãa]o|pr[ée][- ]?coro|refr[ãa]o(?:\s+final)?|coro|ponte|bridge|solo|interl[úu]dio|final(?:iza[çc][ãa]o)?)\s*:\s*(.*)$/i;
   function parseCP(cp) {
     const st = [];
     let cur = { label: "", lines: [] };
     const push = () => {
-      if (cur.lines.length) st.push(cur);
-      cur = { label: "", lines: [] };
+      if (cur.lines.length) {
+        st.push(cur);
+        cur = { label: "", lines: [] };
+      }
     };
     String(cp || "")
       .replace(/\r/g, "")
       .split("\n")
       .forEach((l) => {
-        if (!l.trim()) {
+        const tr = l.trim();
+        if (!tr) {
           push();
           return;
         }
-        const m = l.trim().match(/^\{(.+)\}$/);
+        const m = tr.match(/^\{(.+)\}$/);
         if (m) {
           push();
           cur.label = nomeSecao(m[1]);
+          return;
+        }
+        const sm = tr.match(SEC_LINE_RE);
+        if (sm) {
+          push();
+          cur.label = nomeSecao(sm[1]);
+          if (sm[2] && sm[2].trim()) cur.lines.push(segsOf(sm[2].trim()));
           return;
         }
         if (isTab(l)) return;
@@ -262,9 +274,11 @@
     return (m ? KEYSM : KEYS).map((k) => `<option ${k === sel ? "selected" : ""}>${k}</option>`).join("");
   }
   /* converte cifra no formato "acordes em cima da letra" (Cifra Club) para [G]Le[D]tra */
-  const IGN = /^(\|+|x\d+|\d+x|\(\d+x\)|\(x\d+\)|-+|\.+|\/|%)$/i;
+  const IGN = /^(\(|\)|\[|\]|\|+|x\d+|\d+x|\(\d+x\)|\(x\d+\)|-+|\.+|\/|%)$/i;
+  const ANOT_RE =
+    /\(\s*(?:frase|riff|solo|base|dedilhado|pausa|tab|varia[çc][ãa]o|intro|final|passagem|\d+[ªaºo]?\s*vez|\d+x|x\d+)[^)]*\)/gi;
   function isChordLine(l) {
-    const t = String(l).trim().split(/\s+/).filter(Boolean);
+    const t = String(l).replace(ANOT_RE, " ").trim().split(/\s+/).filter(Boolean);
     if (!t.length) return false;
     let n = 0;
     for (const x of t) {
@@ -355,6 +369,208 @@
     };
   }
 
+  /* linha tem letra cantada (ignora linhas vazias ou feitas só de acordes, ex.: "( C9 G D )") */
+  function isLyricLine(line) {
+    const txt = line
+      .map((seg) => seg.tx)
+      .join("")
+      .trim();
+    return Boolean(txt) && !isChordLine(txt);
+  }
+  /* extrai acordes de uma seção instrumental (ex.: Intro, Solo) para exibir de forma compacta */
+  function extractChords(lines) {
+    const out = [];
+    (lines || []).forEach((line) => {
+      line.forEach((seg) => {
+        if (seg.ch) out.push(seg.ch);
+        String(seg.tx || "")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+          .forEach((tok) => {
+            const clean = tok.replace(/^[(\[]+|[)\]]+$/g, "");
+            if (clean && isChordTok(clean)) out.push(clean);
+          });
+      });
+    });
+    return out;
+  }
+  /* agrupa estrofes em no máximo maxPages (padrão 5) páginas equilibradas */
+  const INST_LABEL_RE = /^(introdu[çc][ãa]o|solo|interl[úu]dio|final)$/i;
+  function paginateSong(stanzas, maxPages = 5) {
+    const valid = [];
+    let pendingLabel = "";
+    (stanzas || []).forEach((s) => {
+      const label = s.label || "";
+      const lyricLines = (s.lines || []).filter(isLyricLine);
+      if (lyricLines.length > 0) {
+        valid.push({ label: label || pendingLabel, lines: lyricLines });
+        pendingLabel = "";
+      } else if (label) {
+        if (INST_LABEL_RE.test(label)) {
+          const chords = extractChords(s.lines);
+          if (chords.length > 0) {
+            valid.push({
+              label,
+              instrumental: true,
+              chords,
+              lines: [chords.map((ch) => ({ ch, tx: "" }))]
+            });
+          }
+          pendingLabel = "";
+        } else {
+          /* rótulo de seção cantada (ex.: Verso 1) seguido só de acorde antes da letra: passa o rótulo para a estrofe seguinte */
+          pendingLabel = label;
+        }
+      }
+    });
+    if (!valid.length) return [[{ label: "", lines: [] }]];
+    if (valid.length === 1 && !valid[0].instrumental) {
+      const lns = valid[0].lines;
+      if (lns.length <= 14 || maxPages <= 1) return [valid];
+      const k = Math.min(maxPages, Math.ceil(lns.length / 13));
+      const out = [];
+      for (let p = 0; p < k; p++) {
+        const a = Math.round((p * lns.length) / k);
+        const b = Math.round(((p + 1) * lns.length) / k);
+        if (b > a) out.push([{ label: p === 0 ? valid[0].label : "", lines: lns.slice(a, b) }]);
+      }
+      return out;
+    }
+    const weights = valid.map((s) => (s.instrumental ? 1.5 : s.lines.length + (s.label ? 1.2 : 0) + 0.8));
+    const pref = [0];
+    for (const w of weights) pref.push(pref[pref.length - 1] + w);
+    const total = pref[pref.length - 1];
+    const sum = (a, b) => pref[b] - pref[a];
+    const n = valid.length;
+    let k = total <= 12 ? 1 : total <= 24 ? 2 : total <= 38 ? 3 : total <= 54 ? 4 : 5;
+    k = Math.min(maxPages, n, k);
+    if (k <= 1) return [valid];
+    /* partição ótima em k páginas contíguas minimizando o maior peso entre as páginas */
+    const dp = Array.from({ length: k + 1 }, () => Array(n + 1).fill(Infinity));
+    const cut = Array.from({ length: k + 1 }, () => Array(n + 1).fill(0));
+    dp[0][0] = 0;
+    for (let p = 1; p <= k; p++) {
+      for (let i = p; i <= n; i++) {
+        for (let j = p - 1; j < i; j++) {
+          const val = Math.max(dp[p - 1][j], sum(j, i));
+          if (val < dp[p][i]) {
+            dp[p][i] = val;
+            cut[p][i] = j;
+          }
+        }
+      }
+    }
+    const pages = [];
+    let end = n;
+    for (let p = k; p >= 1; p--) {
+      const start = cut[p][end];
+      pages.unshift(valid.slice(start, end));
+      end = start;
+    }
+    return pages;
+  }
+
+  /* assinatura normalizada da letra de uma estrofe (ignora acordes, acentos e pontuação) */
+  function stanzaSig(lines) {
+    return norm((lines || []).map((l) => l.map((g) => g.tx).join("")).join(" "));
+  }
+  /* se uma estrofe tem a mesma letra repetida 2x/3x seguida dentro dela, reduz para 1 vez */
+  function trimInternalRepeat(lines) {
+    const n = lines.length;
+    if (n < 4) return lines;
+    for (const mult of [2, 3]) {
+      if (n % mult !== 0) continue;
+      const half = n / mult;
+      const base = stanzaSig(lines.slice(0, half));
+      if (base.length < 18) continue;
+      let ok = true;
+      for (let k = 1; k < mult; k++) {
+        if (stanzaSig(lines.slice(k * half, (k + 1) * half)) !== base) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) return lines.slice(0, half);
+    }
+    return lines;
+  }
+  /* Opção 1: 1 seção única por tela (Intro, Verso 1, Refrão, Verso 2, Ponte...), sem repetições duplicadas */
+  function buildSongPages(stanzas, maxLinesPerSection = 10) {
+    /* 1. limpa linhas só de acordes e agrupa blocos sem rótulo dentro da seção atual */
+    const grouped = [];
+    let pendingLabel = "";
+    (stanzas || []).forEach((s) => {
+      const label = s.label || "";
+      const lyricLines = (s.lines || []).filter(isLyricLine);
+      if (lyricLines.length > 0) {
+        const effLabel = label || pendingLabel;
+        pendingLabel = "";
+        const prev = grouped[grouped.length - 1];
+        if (!effLabel && prev && !prev.instrumental && prev.lines.length + lyricLines.length <= maxLinesPerSection) {
+          prev.lines = prev.lines.concat(lyricLines);
+        } else {
+          grouped.push({ label: effLabel, lines: lyricLines });
+        }
+      } else if (label) {
+        if (INST_LABEL_RE.test(label)) {
+          const chords = extractChords(s.lines);
+          if (chords.length > 0) {
+            grouped.push({
+              label,
+              instrumental: true,
+              chords,
+              lines: [chords.map((ch) => ({ ch, tx: "" }))]
+            });
+          }
+          pendingLabel = "";
+        } else {
+          pendingLabel = label;
+        }
+      }
+    });
+    if (!grouped.length) {
+      return [{ pagina: 1, paginas: 1, label: "", stanzas: [{ label: "", lines: [] }] }];
+    }
+
+    /* 2. remove repetições internas e deduplica seções cantadas repetidas (ex.: Refrão 2x/3x, Verso repetido) */
+    const unicas = [];
+    const seenSigs = new Set();
+    let partNum = 0;
+    grouped.forEach((s) => {
+      if (s.instrumental) {
+        const key = "inst:" + norm(s.label) + ":" + (s.chords || []).join(",");
+        if (seenSigs.has(key)) return;
+        seenSigs.add(key);
+        unicas.push(s);
+        return;
+      }
+      const lines = trimInternalRepeat(s.lines);
+      const sig = stanzaSig(lines);
+      if (sig.length >= 16 && seenSigs.has(sig)) return;
+      if (sig.length >= 16) seenSigs.add(sig);
+      const lab = s.label || `Parte ${++partNum}`;
+      /* se uma seção isolada for muito longa (> maxLinesPerSection), quebra em partes iguais */
+      if (lines.length > maxLinesPerSection) {
+        const k = Math.ceil(lines.length / maxLinesPerSection);
+        for (let p = 0; p < k; p++) {
+          const a = Math.round((p * lines.length) / k);
+          const b = Math.round(((p + 1) * lines.length) / k);
+          if (b > a) unicas.push({ label: `${lab} (${p + 1}/${k})`, lines: lines.slice(a, b) });
+        }
+      } else {
+        unicas.push({ label: lab, lines });
+      }
+    });
+
+    return unicas.map((stz, idx) => ({
+      pagina: idx + 1,
+      paginas: unicas.length,
+      label: stz.label,
+      stanzas: [stz]
+    }));
+  }
+
   return {
     BOOKS: BOOKS,
     norm: norm,
@@ -371,6 +587,9 @@
     FLATK: FLATK,
     noteIdx: noteIdx,
     isChordTok: isChordTok,
+    isChordLine: isChordLine,
+    paginateSong: paginateSong,
+    buildSongPages: buildSongPages,
     keyParts: keyParts,
     keyShift: keyShift,
     normKey: normKey,

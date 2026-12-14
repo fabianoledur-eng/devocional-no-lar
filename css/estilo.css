@@ -1408,6 +1408,59 @@ h3.sub {
 #single .frame {
   width: min(100vw, 177.78vh);
 }
+/* barra rápida de seções do cântico (Intro, Verso 1, Refrão, Ponte...) */
+.song-nav {
+  display: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+}
+.song-nav.on {
+  display: flex;
+}
+.song-nav button {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(25, 22, 18, 0.78);
+  color: #f3eadc;
+  font: 600 12px/1 "Nunito Sans", system-ui, sans-serif;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.song-nav button:hover {
+  background: rgba(212, 160, 86, 0.25);
+  border-color: rgba(212, 160, 86, 0.6);
+}
+.song-nav button.on {
+  background: #d4a056;
+  border-color: #d4a056;
+  color: #1b140d;
+}
+.song-nav button kbd {
+  font: 800 10px/1 monospace;
+  opacity: 0.72;
+  margin-right: 5px;
+}
+#single .song-nav {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  background: rgba(15, 13, 11, 0.72);
+  backdrop-filter: blur(8px);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  opacity: 0.78;
+  transition: opacity 0.2s;
+  cursor: default;
+  max-width: 92vw;
+}
+#single .song-nav:hover {
+  opacity: 1;
+}
 /* telas menores */
 @media (max-width: 1180px) {
   body.v-app {

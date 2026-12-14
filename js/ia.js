@@ -129,9 +129,9 @@ function iaSystemPrompt() {
         .join(", ") +
       ".",
     "Monte a liturgia no molde reformado, nesta ordem EXATA de seções (cada seção com seus itens):",
-    "1. 'Chamada à adoração' — comece com um TEXTO BÍBLICO (item biblia) ligado ao tema principal.",
+    "1. 'Chamada à adoração' — comece SEMPRE com um SALMO DE GRATIDÃO E ADORAÇÃO (item biblia, trecho de 4 a 8 versículos de Salmos, ex.: Salmos 100:1-5, Salmos 103:1-5, Salmos 95:1-7, Salmos 107:1-9, Salmos 118:1-6, Salmos 136:1-4, Salmos 145:1-9, Salmos 92:1-5), escolhido de acordo com o princípio da GRATIDÃO e ligado ao tema principal.",
     "2. 'Oração de gratidão' — item texto, curto.",
-    "3. 'Leitura de convocação' — OUTRO texto bíblico (item biblia) ligado ao tema.",
+    "3. 'Leitura de convocação' — use SEMPRE um SALMO DE CONFISSÃO DE PECADOS / ARREPENDIMENTO (item biblia, trecho de 4 a 8 versículos de Salmos, ex.: Salmos 51:1-12, Salmos 32:1-5, Salmos 130:1-8, Salmos 25:4-11, Salmos 86:1-7, Salmos 139:23-24, Salmos 143:1-8), escolhido de acordo com o princípio da CONFISSÃO DE PECADOS e ligado ao tema principal.",
     "4. 'Oração de confissão de pecados' — item texto.",
     "5. 'Cânticos' — inclua a seção 'Cânticos' (pode ficar sem itens); os 3 cânticos vêm do campo 'canticos'.",
     "6. 'Leitura da Palavra' — o texto principal (item biblia).",
@@ -323,10 +323,10 @@ function iaValidate(culto) {
    Antes de chamar a IA, o app procura no seu acervo os trechos que falam do texto bíblico
    (pelas referências) ou do tema (pelas palavras) e manda junto, para fundamentar a explicação. */
 let ACERVO = null,
-  IA_ACERVO = { cat: [], par: [] };
+  IA_ACERVO = { cat: [], cmt: [], par: [] };
 async function acervoCarregar() {
   if (ACERVO) return ACERVO;
-  const A = { cat: [], par: [] };
+  const A = { cat: [], cmt: [], par: [] };
   try {
     const ind = await (await fetch("livros/indice.json")).json();
     for (const l of ind) {
@@ -335,6 +335,10 @@ async function acervoCarregar() {
         const j = await (await fetch("livros/" + l.id + ".json")).json();
         const fonte = l.titulo + (l.autor ? " (" + l.autor + ")" : "");
         (j.itens || []).forEach((it) => A.cat.push({ fonte: l.titulo, t: it.t || "", p: it.p || "", r: it.r || "", ref: it.ref || "" }));
+        (j.notas || []).forEach((nt) => {
+          if (nt && typeof nt.tx === "string" && nt.tx.length > 40)
+            A.cmt.push({ fonte: l.titulo, b: nt.b, c: nt.c, v1: nt.v1 || 0, v2: nt.v2 || nt.v1 || 0, tx: nt.tx });
+        });
         (j.capitulos || []).forEach((c) =>
           [].concat(c.paragrafos || []).forEach((p) => {
             if (typeof p === "string" && p.length > 120) A.par.push({ fonte, cap: c.titulo || "", tx: p, n: semAcento(p) });
@@ -353,19 +357,19 @@ async function acervoCarregar() {
 }
 async function iaAcervo(texto, tema) {
   const A = await acervoCarregar();
-  if (!A.cat.length && !A.par.length) return { cat: [], par: [] };
+  if (!A.cat.length && !A.cmt.length && !A.par.length) return { cat: [], cmt: [], par: [] };
   const r = parseRef(texto);
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   let refRe = null;
   if (r) {
     const [nome, abr] = BOOKS[r.b];
     /* nome inteiro, a sigla (Gl) e as abreviações comuns nos livros (Gál., Rom., 1 Cor.) */
-    const n = semAcento(nome).replace(/^(\\d) /, "$1 ?");
+    const n = semAcento(nome).replace(/^(\d) /, "$1 ?");
     const nomes = [
       n,
       escRe(semAcento(abr)),
       n.slice(0, n.startsWith("1") || n.startsWith("2") || n.startsWith("3") ? 7 : 3),
-      n.slice(0, n.match(/^\\d/) ? 8 : 4)
+      n.slice(0, n.match(/^\d/) ? 8 : 4)
     ];
     refRe = new RegExp(`(^|[^a-z0-9])(${[...new Set(nomes)].join("|")})[a-z]*\\.?\\s*${r.c}(?:\\s*[:.,]\\s*(\\d+))?(?![0-9])`, "g");
   }
@@ -387,15 +391,54 @@ async function iaAcervo(texto, tema) {
       .sort((a, b) => b.n - a.n)
       .slice(0, k)
       .map((o) => o.x);
+  /* notas de comentário bíblico reformado (ex.: Bíblia de Estudo de Genebra) para o livro/capítulo/versículo */
+  let cmt = [];
+  if (r && A.cmt.length) {
+    cmt = top(
+      A.cmt.filter((x) => x.b === r.b && (x.c === r.c || x.c === 0)),
+      3,
+      (x) => {
+        if (x.c === 0) return 1;
+        if (r.v1 == null) return 6;
+        if (x.v1 === 0) return 5;
+        const sobrepoe = x.v1 <= r.v2 && x.v2 >= r.v1;
+        return sobrepoe ? 12 : x.v1 >= r.v1 - 2 && x.v2 <= r.v2 + 2 ? 7 : 2;
+      }
+    );
+  }
+  /* nos livros reformados: prioriza citações do texto bíblico; se não houver, usa os mais relevantes pelo tema */
+  const parPorRef = top(A.par, 3, (x) => pontos(x.n)).filter((x) => !refRe || naRef(x.n) >= 2);
+  const par =
+    parPorRef.length >= 2 || !palavras.length
+      ? parPorRef
+      : [
+          ...parPorRef,
+          ...top(
+            A.par.filter((x) => !parPorRef.includes(x)),
+            3 - parPorRef.length,
+            (x) => palavras.reduce((s, w) => s + (x.n.includes(w) ? 1 : 0), 0)
+          )
+        ];
   return {
     cat: top(A.cat, 3, (x) => pontos(x.n, semAcento(x.ref))).filter((x) => !refRe || naRef(semAcento(x.ref)) >= 2),
-    par: top(A.par, 3, (x) => pontos(x.n)).filter((x) => !refRe || naRef(x.n) >= 2)
+    cmt,
+    par
   };
 }
 function acervoTexto(ac) {
-  const c = ac.cat.map((x) => `${x.fonte}, ${x.t}: ${x.p} — ${x.r}`).join("\n");
-  const p = ac.par.map((x) => `${x.fonte}${x.cap ? " — " + x.cap : ""}: ${curto(x.tx, 420)}`).join("\n");
-  return ((c ? "Catecismos:\n" + c + "\n" : "") + (p ? "Livros:\n" + p : "")).slice(0, 2400);
+  const c = (ac.cat || []).map((x) => `${x.fonte}, ${x.t}: ${x.p} — ${x.r}`).join("\n");
+  const m = (ac.cmt || [])
+    .map((x) => {
+      const ref = BOOKS[x.b] ? `${BOOKS[x.b][0]}${x.c ? " " + x.c + (x.v1 ? ":" + x.v1 + (x.v2 > x.v1 ? "-" + x.v2 : "") : "") : " (Introdução)"}` : "";
+      return `${x.fonte}${ref ? " — " + ref : ""}: ${curto(x.tx, 520)}`;
+    })
+    .join("\n");
+  const p = (ac.par || []).map((x) => `${x.fonte}${x.cap ? " — " + x.cap : ""}: ${curto(x.tx, 420)}`).join("\n");
+  return (
+    (m ? "Comentário Bíblico Reformado:\n" + m + "\n" : "") +
+    (c ? "Catecismos:\n" + c + "\n" : "") +
+    (p ? "Livros Reformados:\n" + p : "")
+  ).slice(0, 3600);
 }
 async function iaGerar() {
   const texto = $("#iaTexto").value.trim();
@@ -730,9 +773,104 @@ async function iaDuvida() {
   }
 }
 
+async function iaReformado() {
+  await abrirLivros();
+  if (!LIVROS.length) {
+    toast("Nenhum material reformado encontrado na pasta livros.");
+    return;
+  }
+  const inicial = ($("#iaTema").value || $("#iaTexto").value || "").trim();
+  const opts =
+    '<option value="">Todo o acervo reformado</option>' +
+    LIVROS.map((l) => `<option value="${esc(l.id)}">${esc(l.titulo)}${l.autor ? " — " + esc(l.autor) : ""}</option>`).join("");
+  const secOpts = (C.secoes || []).map((s, i) => `<option value="${i}">${esc(s.titulo)}</option>`).join("");
+  modal(
+    `<h2>Material Reformado</h2>
+    <div class="hint" style="margin-bottom:8px">Bíblia de Estudo de Genebra, Catecismos de Westminster, Calvino, Kuyper, Boice e Doutrinas da Teologia Reformada. Busque e adicione ao estudo quando quiser.</div>
+    <div class="row"><select id="mrLivro">${opts}</select></div>
+    <div class="row" style="margin-top:6px"><input type="text" id="mrBusca" value="${esc(inicial)}" placeholder="Buscar assunto ou texto bíblico (ex.: graça, soberania, Romanos 8)" /></div>
+    <div class="row" style="margin-top:6px;align-items:center"><span class="hint">Adicionar em:</span><select id="mrDest">${secOpts}</select></div>
+    <div class="list" id="mrOut" style="max-height:46vh;overflow:auto;margin-top:10px"></div>
+    <div class="mact"><button class="btn" data-m="cancel">Fechar</button></div>`,
+    null
+  );
+  /* seleciona "Aprofundamento" ou "Exposição" como destino padrão, se existir */
+  const padrao = (C.secoes || []).findIndex((s) => /aprofund|exposi|estudo|palavra/i.test(s.titulo));
+  if (padrao >= 0 && $("#mrDest")) $("#mrDest").value = String(padrao);
+
+  let itens = [];
+  async function buscar() {
+    const id = $("#mrLivro").value;
+    const rawQ = ($("#mrBusca").value || "").trim();
+    const q = norm(rawQ);
+    const ids = id ? [id] : LIVROS.map((l) => l.id);
+    if (!q && !id) {
+      $("#mrOut").innerHTML = '<p class="hint">Escolha uma obra acima ou digite um assunto / referência bíblica para consultar.</p>';
+      return;
+    }
+    $("#mrOut").innerHTML = '<p class="hint">Buscando no acervo reformado…</p>';
+    const termos = q.split(/\s+/).filter(Boolean);
+    const ref = parseRef(rawQ);
+    itens = [];
+    for (const i of ids) {
+      const d = await livro(i);
+      for (const t of d.trechos) {
+        let ok = false;
+        if (ref && d.tipo === "comentario" && t.ref) {
+          const bk = norm(BOOKS[ref.b][0]);
+          const tr = norm(t.ref);
+          ok = tr.includes(bk) && (tr.includes(bk + " " + ref.c) || tr.includes("introducao"));
+        }
+        if (!ok && (!termos.length || termos.every((w) => norm(t.rotulo + " " + t.texto).includes(w)))) ok = true;
+        if (!ok) continue;
+        itens.push(t);
+        if (itens.length >= 60) break;
+      }
+      if (itens.length >= 60) break;
+    }
+    $("#mrOut").innerHTML = itens.length
+      ? `<div class="hint" style="margin-bottom:6px">${itens.length >= 60 ? "Mostrando os 60 primeiros" : itens.length + " trecho(s) encontrado(s)"}</div>` +
+        itens
+          .map(
+            (t, i) =>
+              `<div class="li" data-i="${i}"><span class="hint">${esc(t.rotulo)}</span><div style="white-space:pre-wrap;margin:4px 0">${esc(t.texto.length > 520 ? t.texto.slice(0, 520) + "…" : t.texto)}</div>${t.ref ? `<span class="hint">${esc(t.ref)}</span>` : ""}<div class="bt"><button class="btn sm" type="button" data-a="live">Projetar</button><button class="btn sm pri" type="button" data-a="add">+ Adicionar ao culto</button></div></div>`
+          )
+          .join("")
+      : '<p class="hint">Nenhum trecho encontrado para essa busca.</p>';
+  }
+  let tm = null;
+  $("#mrBusca").oninput = () => {
+    clearTimeout(tm);
+    tm = setTimeout(buscar, 260);
+  };
+  $("#mrLivro").onchange = buscar;
+  $("#mrOut").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-a]");
+    if (!b) return;
+    const t = itens[+b.closest(".li").dataset.i];
+    if (!t) return;
+    const it = trechoItem(t);
+    if (b.dataset.a === "live") {
+      closeModal();
+      projectLive(itemSlides(it, "Material Reformado"));
+    }
+    if (b.dataset.a === "add") {
+      const si = +($("#mrDest").value || 0);
+      if (C.secoes[si]) {
+        C.secoes[si].itens.push(it);
+        save();
+        rebuild();
+        toast("Adicionado em " + C.secoes[si].titulo);
+      }
+    }
+  });
+  buscar();
+}
+
 $("#iaEntender").onclick = iaEntender;
 $("#iaPerguntas").onclick = iaPerguntas;
 $("#iaCatecismo").onclick = iaCatecismo;
+$("#iaReformado").onclick = iaReformado;
 $("#iaDuvidaBtn").onclick = iaDuvida;
 $("#iaDuvida").addEventListener("keydown", (e) => {
   if (e.key === "Enter") iaDuvida();
